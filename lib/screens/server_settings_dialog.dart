@@ -102,7 +102,7 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
               controller: _controller,
               decoration: InputDecoration(
                 labelText: '서버 URL',
-                hintText: 'http://yk55.lc355a.kr',
+                hintText: 'https://yk55.lc355a.kr',
                 prefixIcon: const Icon(Icons.link),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -125,7 +125,7 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
                   avatar: const Icon(Icons.cloud, size: 14),
                   label: const Text('운영 서버 (yk55.lc355a.kr)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                   onPressed: () {
-                    _controller.text = 'http://yk55.lc355a.kr';
+                    _controller.text = 'https://yk55.lc355a.kr';
                   },
                 ),
                 ActionChip(

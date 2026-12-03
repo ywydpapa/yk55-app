@@ -13,7 +13,7 @@ class ApiService {
   factory ApiService() => _instance;
   ApiService._internal();
 
-  static const String _defaultUrl = 'http://yk55.lc355a.kr';
+  static const String _defaultUrl = 'https://yk55.lc355a.kr';
   String _baseUrl = _defaultUrl;
 
   String get baseUrl => _baseUrl;
