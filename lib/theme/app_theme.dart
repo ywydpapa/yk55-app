@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 class AppTheme {
   static const Color primaryBlue = Color(0xFF0F2C59);
+  static const Color logoPurple = Color(0xFF4A235A);
   static const Color accentGold = Color(0xFFD4AF37);
   static const Color secondaryNavy = Color(0xFF1E3E62);
   static const Color bgLight = Color(0xFFF1F5F9);
@@ -18,8 +19,9 @@ class AppTheme {
       ),
       scaffoldBackgroundColor: bgLight,
       appBarTheme: const AppBarTheme(
-        backgroundColor: primaryBlue,
+        backgroundColor: logoPurple,
         foregroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         centerTitle: true,
         elevation: 0,
         titleTextStyle: TextStyle(
