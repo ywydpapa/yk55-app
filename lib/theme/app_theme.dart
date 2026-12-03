@@ -30,7 +30,7 @@ class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: cardBg,
+        color: cardBg.withValues(alpha: 0.86),
         elevation: 2,
         shadowColor: Colors.black12,
         shape: RoundedRectangleBorder(

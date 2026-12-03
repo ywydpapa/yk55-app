@@ -3,6 +3,7 @@ import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import '../models/greeting.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/logo_watermark_background.dart';
 
 class GreetingDetailScreen extends StatefulWidget {
   final Greeting greeting;
@@ -57,8 +58,9 @@ class _GreetingDetailScreenState extends State<GreetingDetailScreen> {
           ),
         ],
       ),
-      body: FutureBuilder<Greeting>(
-        future: _detailFuture,
+      body: LogoWatermarkBackground(
+        child: FutureBuilder<Greeting>(
+          future: _detailFuture,
         builder: (context, snapshot) {
           final data = snapshot.data ?? widget.greeting;
 
@@ -173,7 +175,7 @@ class _GreetingDetailScreenState extends State<GreetingDetailScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Colors.white.withValues(alpha: 0.82),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.blueGrey.shade100),
                     boxShadow: const [
@@ -199,7 +201,7 @@ class _GreetingDetailScreenState extends State<GreetingDetailScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Colors.white.withValues(alpha: 0.62),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.blueGrey.shade100),
                   ),
@@ -231,6 +233,7 @@ class _GreetingDetailScreenState extends State<GreetingDetailScreen> {
             ),
           );
         },
+        ),
       ),
     );
   }

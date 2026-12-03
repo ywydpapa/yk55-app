@@ -3,6 +3,7 @@ import '../models/period.dart';
 import '../models/cabinet_member.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/logo_watermark_background.dart';
 
 class CabinetMembersScreen extends StatefulWidget {
   final Period period;
@@ -55,8 +56,9 @@ class _CabinetMembersScreenState extends State<CabinetMembersScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async => _loadData(),
+      body: LogoWatermarkBackground(
+        child: RefreshIndicator(
+          onRefresh: () async => _loadData(),
         child: FutureBuilder<List<CabinetMember>>(
           future: _membersFuture,
           builder: (context, snapshot) {
@@ -119,6 +121,7 @@ class _CabinetMembersScreenState extends State<CabinetMembersScreen> {
               return _buildListView(members);
             }
           },
+        ),
         ),
       ),
     );

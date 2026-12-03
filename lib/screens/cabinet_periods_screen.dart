@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/cabinet_member.dart';
 import '../models/period.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -14,6 +15,8 @@ class CabinetPeriodsScreen extends StatefulWidget {
 class _CabinetPeriodsScreenState extends State<CabinetPeriodsScreen> {
   late Future<List<Period>> _periodsFuture;
   String _searchQuery = '';
+  final Map<int, CabinetMember?> _governorCache = {};
+  final Set<int> _loadingGovernors = {};
 
   @override
   void initState() {
@@ -23,17 +26,79 @@ class _CabinetPeriodsScreenState extends State<CabinetPeriodsScreen> {
 
   void _loadData() {
     setState(() {
+      _governorCache.clear();
+      _loadingGovernors.clear();
       _periodsFuture = ApiService().fetchPeriods();
     });
+  }
+
+  void _ensureGovernorLoaded(Period period) {
+    if (period.governorName != null && period.governorName!.isNotEmpty) {
+      return;
+    }
+    if (_governorCache.containsKey(period.periodNo) ||
+        _loadingGovernors.contains(period.periodNo)) {
+      return;
+    }
+
+    _loadingGovernors.add(period.periodNo);
+    ApiService().fetchCabinetMembers(period.periodNo).then((members) {
+      CabinetMember? governor;
+      for (final member in members) {
+        if (member.rankNo == 1 || member.rankTitle == '지구총재') {
+          governor = member;
+          break;
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _governorCache[period.periodNo] = governor;
+        _loadingGovernors.remove(period.periodNo);
+      });
+    }).catchError((_) {
+      if (!mounted) return;
+      setState(() {
+        _governorCache[period.periodNo] = null;
+        _loadingGovernors.remove(period.periodNo);
+      });
+    });
+  }
+
+  String? _resolveGovernorName(Period period) {
+    if (period.governorName != null && period.governorName!.isNotEmpty) {
+      return period.governorName;
+    }
+    final cached = _governorCache[period.periodNo];
+    if (cached != null && cached.memberName.trim().isNotEmpty) {
+      return cached.memberName.trim();
+    }
+    return null;
+  }
+
+  String? _resolveGovernorClub(Period period) {
+    if (period.governorClub != null && period.governorClub!.isNotEmpty) {
+      return period.governorClub;
+    }
+    final cached = _governorCache[period.periodNo];
+    if (cached != null &&
+        cached.clubName.trim().isNotEmpty &&
+        cached.clubName != '소속 없음') {
+      return cached.clubName.trim();
+    }
+    return null;
   }
 
   List<Period> _filterPeriods(List<Period> list) {
     if (_searchQuery.trim().isEmpty) return list;
     final q = _searchQuery.toLowerCase().trim();
     return list.where((p) {
+      final govName = _resolveGovernorName(p)?.toLowerCase() ?? '';
+      final govSlogan = p.governorSlogan?.toLowerCase() ?? '';
       return p.periodNo.toString().contains(q) ||
           p.displayTitle.toLowerCase().contains(q) ||
-          p.yearRange.contains(q);
+          p.yearRangeSingleLine.contains(q) ||
+          govName.contains(q) ||
+          govSlogan.contains(q);
     }).toList();
   }
 
@@ -48,7 +113,7 @@ class _CabinetPeriodsScreenState extends State<CabinetPeriodsScreen> {
           child: TextField(
             onChanged: (val) => setState(() => _searchQuery = val),
             decoration: InputDecoration(
-              hintText: '회기 (예: 55, 제55대, 2024)...',
+              hintText: '회기, 연도, 총재이름, 표어 검색...',
               prefixIcon: const Icon(Icons.search, color: AppTheme.primaryBlue),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
@@ -67,7 +132,7 @@ class _CabinetPeriodsScreenState extends State<CabinetPeriodsScreen> {
           ),
         ),
 
-        // Grid List
+        // Single-column List
         Expanded(
           child: RefreshIndicator(
             onRefresh: () async => _loadData(),
@@ -119,19 +184,21 @@ class _CabinetPeriodsScreenState extends State<CabinetPeriodsScreen> {
                   );
                 }
 
-                return GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 1.5,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   itemCount: periods.length,
                   itemBuilder: (context, index) {
                     final p = periods[index];
+                    _ensureGovernorLoaded(p);
+
+                    final govName = _resolveGovernorName(p);
+                    final govClub = _resolveGovernorClub(p);
+                    final govSlogan = p.governorSlogan;
+                    final isLoadingGovernor = _loadingGovernors.contains(p.periodNo);
+
                     return Card(
-                      elevation: 3,
+                      elevation: 2,
+                      margin: const EdgeInsets.only(bottom: 12),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(16),
                         onTap: () {
@@ -143,48 +210,147 @@ class _CabinetPeriodsScreenState extends State<CabinetPeriodsScreen> {
                           );
                         },
                         child: Padding(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(16),
                           child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.primaryBlue.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  p.displayTitle,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                    color: AppTheme.primaryBlue,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
+                              // Top Row: Period badge + Date range + Chevron
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Icon(Icons.calendar_today, size: 12, color: Colors.grey),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      p.displayTitle,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                        color: AppTheme.primaryBlue,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  const Icon(
+                                    Icons.calendar_today,
+                                    size: 13,
+                                    color: Color(0xFF64748B),
+                                  ),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
-                                      p.yearRange,
+                                      p.yearRangeSingleLine,
                                       style: const TextStyle(
                                         fontSize: 13,
                                         color: Color(0xFF64748B),
                                         fontWeight: FontWeight.w500,
                                       ),
-                                      maxLines: 2,
+                                      maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.chevron_right,
+                                    color: Colors.grey,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+
+                              // Governor Name Row
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.person,
+                                    size: 18,
+                                    color: AppTheme.primaryBlue,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Text(
+                                    '총재',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      govName != null
+                                          ? (govClub != null ? '$govName ($govClub)' : govName)
+                                          : (isLoadingGovernor
+                                              ? '불러오는 중...'
+                                              : '총재 정보 없음'),
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: govName != null
+                                            ? FontWeight.bold
+                                            : FontWeight.normal,
+                                        color: govName != null
+                                            ? const Color(0xFF0F172A)
+                                            : Colors.grey,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                 ],
+                              ),
+                              const SizedBox(height: 10),
+
+                              // Governor Slogan Box
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.accentGold.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: const Border(
+                                    left: BorderSide(
+                                      color: AppTheme.accentGold,
+                                      width: 3,
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Icon(
+                                      Icons.format_quote,
+                                      size: 16,
+                                      color: AppTheme.accentGold,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        govSlogan != null && govSlogan.isNotEmpty
+                                            ? govSlogan
+                                            : '총재표어 미등록',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: govSlogan != null && govSlogan.isNotEmpty
+                                              ? FontWeight.w600
+                                              : FontWeight.normal,
+                                          color: govSlogan != null && govSlogan.isNotEmpty
+                                              ? AppTheme.secondaryNavy
+                                              : const Color(0xFF94A3B8),
+                                          height: 1.4,
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
