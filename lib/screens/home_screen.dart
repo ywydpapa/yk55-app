@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -29,7 +30,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
+  int? _currentIndex;
+  final Set<int> _loadedChapters = {};
 
   static const List<_ChapterNavItem> _chapters = [
     _ChapterNavItem(
@@ -110,6 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_currentIndex != index) {
       setState(() {
         _currentIndex = index;
+        _loadedChapters.add(index);
       });
     }
     final itemContext = _navItemKeys[index].currentContext;
@@ -121,6 +124,27 @@ class _HomeScreenState extends State<HomeScreen> {
         alignment: 0.5,
       );
     }
+  }
+
+  Widget _buildDefaultHomeScreen() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minSide = math.min(
+          constraints.maxWidth,
+          constraints.maxHeight,
+        );
+        final logoSize = minSide * 0.8;
+
+        return Center(
+          child: Image.asset(
+            'assets/images/app_logo.png',
+            width: logoSize,
+            height: logoSize,
+            fit: BoxFit.contain,
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildScrollableBottomNav() {
@@ -205,24 +229,33 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/images/app_logo.png',
-              width: 28,
-              height: 28,
-              fit: BoxFit.contain,
-            ),
-            const SizedBox(width: 8),
-            const Flexible(
-              child: Text(
-                '국제라이온스협회 355-A지구 55주년 기념지',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        title: GestureDetector(
+          onTap: () {
+            if (_currentIndex != null) {
+              setState(() {
+                _currentIndex = null;
+              });
+            }
+          },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'assets/images/app_logo.png',
+                width: 28,
+                height: 28,
+                fit: BoxFit.contain,
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              const Flexible(
+                child: Text(
+                  '국제라이온스협회 355-A지구 55주년 기념지',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           IconButton(
@@ -232,11 +265,19 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: LogoWatermarkBackground(
-        child: IndexedStack(
-          index: _currentIndex,
-          children: _chapters.map((chapter) => chapter.screen).toList(),
-        ),
+      body: IndexedStack(
+        index: _currentIndex == null ? 0 : _currentIndex! + 1,
+        children: [
+          _buildDefaultHomeScreen(),
+          ...List.generate(_chapters.length, (index) {
+            if (!_loadedChapters.contains(index)) {
+              return const SizedBox.shrink();
+            }
+            return LogoWatermarkBackground(
+              child: _chapters[index].screen,
+            );
+          }),
+        ],
       ),
       bottomNavigationBar: _buildScrollableBottomNav(),
     );
