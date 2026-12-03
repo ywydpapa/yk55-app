@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/greeting.dart';
 import '../models/period.dart';
 import '../models/cabinet_member.dart';
+import '../models/club.dart';
+import '../models/honor.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -97,6 +99,73 @@ class ApiService {
       return list.map((json) => CabinetMember.fromJson(json)).toList();
     } else {
       throw Exception('지구 캐비넷 정보를 불러오지 못했습니다. (${response.statusCode})');
+    }
+  }
+
+  Future<List<CabinetMember>> fetchDistrictOfficers(int periodNo) async {
+    final url = Uri.parse('$_baseUrl/api/yk55/district-officers/$periodNo');
+    final response = await http.get(url).timeout(const Duration(seconds: 8));
+
+    if (response.statusCode == 200) {
+      final List<dynamic> list = jsonDecode(utf8.decode(response.bodyBytes));
+      return list.map((json) => CabinetMember.fromJson(json)).toList();
+    } else {
+      throw Exception('역대 지구임원 정보를 불러오지 못했습니다. (${response.statusCode})');
+    }
+  }
+
+  Future<List<Club>> fetchClubs() async {
+    final url = Uri.parse('$_baseUrl/api/yk55/clubs');
+    final response = await http.get(url).timeout(const Duration(seconds: 8));
+
+    if (response.statusCode == 200) {
+      final List<dynamic> list = jsonDecode(utf8.decode(response.bodyBytes));
+      return list
+          .map((json) => Club.fromJson(json))
+          .where((club) => club.clubNo > 0)
+          .toList();
+    } else {
+      throw Exception('지구 클럽 현황을 불러오지 못했습니다. (${response.statusCode})');
+    }
+  }
+
+  Future<HonorDonorResponse> fetchHonorDonors(String donorType) async {
+    final url = Uri.parse('$_baseUrl/api/yk55/honors/$donorType');
+    final response = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> json =
+          jsonDecode(utf8.decode(response.bodyBytes));
+      return HonorDonorResponse.fromJson(json);
+    } else {
+      throw Exception('명단 정보를 불러오지 못했습니다. (${response.statusCode})');
+    }
+  }
+
+  Future<List<ConventionSummary>> fetchConventions(String convType) async {
+    final url = Uri.parse('$_baseUrl/api/yk55/conventions/$convType');
+    final response = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final List<dynamic> list = jsonDecode(utf8.decode(response.bodyBytes));
+      return list
+          .map((json) => ConventionSummary.fromJson(json))
+          .toList();
+    } else {
+      throw Exception('대회 목록을 불러오지 못했습니다. (${response.statusCode})');
+    }
+  }
+
+  Future<ConventionDetail> fetchConventionDetail(int convNo) async {
+    final url = Uri.parse('$_baseUrl/api/yk55/conventions/detail/$convNo');
+    final response = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> json =
+          jsonDecode(utf8.decode(response.bodyBytes));
+      return ConventionDetail.fromJson(json);
+    } else {
+      throw Exception('대회 상세 정보를 불러오지 못했습니다. (${response.statusCode})');
     }
   }
 }

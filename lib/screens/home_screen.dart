@@ -4,6 +4,8 @@ import '../theme/app_theme.dart';
 import '../widgets/logo_watermark_background.dart';
 import 'greetings_list_screen.dart';
 import 'cabinet_periods_screen.dart';
+import 'clubs_list_screen.dart';
+import 'honors_screen.dart';
 import 'chapter_placeholder_screen.dart';
 import 'server_settings_dialog.dart';
 
@@ -43,29 +45,21 @@ class _HomeScreenState extends State<HomeScreen> {
     _ChapterNavItem(
       label: '제3장 역대 사업개요',
       icon: Icons.business_center,
-      screen: ChapterPlaceholderScreen(
-        chapterNumber: '제3장',
-        title: '역대 사업개요',
-        icon: Icons.business_center,
+      screen: CabinetPeriodsScreen(
+        scope: PeriodStaffScope.serviceOverview,
       ),
     ),
     _ChapterNavItem(
       label: '제4장 역대 지구임원',
       icon: Icons.groups,
-      screen: ChapterPlaceholderScreen(
-        chapterNumber: '제4장',
-        title: '역대 지구임원',
-        icon: Icons.groups,
+      screen: CabinetPeriodsScreen(
+        scope: PeriodStaffScope.districtOfficers,
       ),
     ),
     _ChapterNavItem(
       label: '제5장 탁월한 봉사인',
       icon: Icons.emoji_events,
-      screen: ChapterPlaceholderScreen(
-        chapterNumber: '제5장',
-        title: '탁월한 봉사인',
-        icon: Icons.emoji_events,
-      ),
+      screen: HonorsScreen(),
     ),
     _ChapterNavItem(
       label: '제6장 라이온스 백과',
@@ -88,11 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _ChapterNavItem(
       label: '제8장 355-A 지구 클럽현황',
       icon: Icons.location_city,
-      screen: ChapterPlaceholderScreen(
-        chapterNumber: '제8장',
-        title: '355-A 지구 클럽현황',
-        icon: Icons.location_city,
-      ),
+      screen: ClubsListScreen(),
     ),
   ];
 

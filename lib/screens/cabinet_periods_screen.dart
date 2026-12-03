@@ -5,8 +5,19 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import 'cabinet_members_screen.dart';
 
+enum PeriodStaffScope {
+  cabinet,
+  districtOfficers,
+  serviceOverview,
+}
+
 class CabinetPeriodsScreen extends StatefulWidget {
-  const CabinetPeriodsScreen({super.key});
+  final PeriodStaffScope scope;
+
+  const CabinetPeriodsScreen({
+    super.key,
+    this.scope = PeriodStaffScope.cabinet,
+  });
 
   @override
   State<CabinetPeriodsScreen> createState() => _CabinetPeriodsScreenState();
@@ -33,7 +44,8 @@ class _CabinetPeriodsScreenState extends State<CabinetPeriodsScreen> {
   }
 
   void _ensureGovernorLoaded(Period period) {
-    if (period.governorName != null && period.governorName!.isNotEmpty) {
+    if (period.hasGovernorField ||
+        (period.governorName != null && period.governorName!.isNotEmpty)) {
       return;
     }
     if (_governorCache.containsKey(period.periodNo) ||
@@ -196,19 +208,27 @@ class _CabinetPeriodsScreenState extends State<CabinetPeriodsScreen> {
                     final govSlogan = p.governorSlogan;
                     final isLoadingGovernor = _loadingGovernors.contains(p.periodNo);
 
+                    final isNavigable =
+                        widget.scope != PeriodStaffScope.serviceOverview;
+
                     return Card(
                       elevation: 2,
                       margin: const EdgeInsets.only(bottom: 12),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(16),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => CabinetMembersScreen(period: p),
-                            ),
-                          );
-                        },
+                        onTap: isNavigable
+                            ? () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => CabinetMembersScreen(
+                                      period: p,
+                                      scope: widget.scope,
+                                    ),
+                                  ),
+                                );
+                              }
+                            : null,
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Column(
@@ -254,10 +274,11 @@ class _CabinetPeriodsScreenState extends State<CabinetPeriodsScreen> {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  const Icon(
-                                    Icons.chevron_right,
-                                    color: Colors.grey,
-                                  ),
+                                  if (isNavigable)
+                                    const Icon(
+                                      Icons.chevron_right,
+                                      color: Colors.grey,
+                                    ),
                                 ],
                               ),
                               const SizedBox(height: 12),
