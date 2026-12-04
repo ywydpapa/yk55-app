@@ -7,7 +7,8 @@ import 'greetings_list_screen.dart';
 import 'cabinet_periods_screen.dart';
 import 'clubs_list_screen.dart';
 import 'honors_screen.dart';
-import 'chapter_placeholder_screen.dart';
+import 'encyclopedia_screen.dart';
+import 'regulations_screen.dart';
 import 'server_settings_dialog.dart';
 
 class _ChapterNavItem {
@@ -32,6 +33,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int? _currentIndex;
   final Set<int> _loadedChapters = {};
+  late final PageController _pageController = PageController(initialPage: 0);
+  int? _programmaticTargetPage;
 
   static const List<_ChapterNavItem> _chapters = [
     _ChapterNavItem(
@@ -66,20 +69,12 @@ class _HomeScreenState extends State<HomeScreen> {
     _ChapterNavItem(
       label: '제6장 라이온스 백과',
       icon: Icons.library_books,
-      screen: ChapterPlaceholderScreen(
-        chapterNumber: '제6장',
-        title: '라이온스 백과',
-        icon: Icons.library_books,
-      ),
+      screen: EncyclopediaScreen(),
     ),
     _ChapterNavItem(
       label: '제7장 헌장 및 제규정',
       icon: Icons.gavel,
-      screen: ChapterPlaceholderScreen(
-        chapterNumber: '제7장',
-        title: '헌장 및 제규정',
-        icon: Icons.gavel,
-      ),
+      screen: RegulationsScreen(),
     ),
     _ChapterNavItem(
       label: '제8장 355-A 지구 클럽현황',
@@ -94,27 +89,46 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _pageController.addListener(_onPageScroll);
     ApiService().init().then((_) {
       if (mounted) setState(() {});
     });
   }
 
-  void _openServerSettings() {
-    ServerSettingsDialog.show(
-      context,
-      onSaved: () {
-        setState(() {});
-      },
-    );
+  @override
+  void dispose() {
+    _pageController.removeListener(_onPageScroll);
+    _pageController.dispose();
+    super.dispose();
   }
 
-  void _selectChapter(int index) {
-    if (_currentIndex != index) {
-      setState(() {
-        _currentIndex = index;
-        _loadedChapters.add(index);
-      });
+  void _onPageScroll() {
+    if (_programmaticTargetPage != null || !_pageController.hasClients) return;
+    final page = _pageController.page;
+    if (page == null) return;
+
+    final floorIdx = page.floor() - 1;
+    final ceilIdx = page.ceil() - 1;
+    bool changed = false;
+
+    if (floorIdx >= 0 &&
+        floorIdx < _chapters.length &&
+        !_loadedChapters.contains(floorIdx)) {
+      _loadedChapters.add(floorIdx);
+      changed = true;
     }
+    if (ceilIdx >= 0 &&
+        ceilIdx < _chapters.length &&
+        !_loadedChapters.contains(ceilIdx)) {
+      _loadedChapters.add(ceilIdx);
+      changed = true;
+    }
+    if (changed && mounted) {
+      setState(() {});
+    }
+  }
+
+  void _scrollNavToIndex(int index) {
     final itemContext = _navItemKeys[index].currentContext;
     if (itemContext != null) {
       Scrollable.ensureVisible(
@@ -126,6 +140,91 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _onPageChanged(int pageIndex) {
+    if (_programmaticTargetPage != null) {
+      if (pageIndex == _programmaticTargetPage) {
+        _programmaticTargetPage = null;
+      } else {
+        return;
+      }
+    }
+
+    final int? nextChapter = pageIndex == 0 ? null : pageIndex - 1;
+    if (_currentIndex != nextChapter ||
+        (nextChapter != null && !_loadedChapters.contains(nextChapter))) {
+      setState(() {
+        _currentIndex = nextChapter;
+        if (nextChapter != null) {
+          _loadedChapters.add(nextChapter);
+        }
+      });
+    }
+    if (nextChapter != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scrollNavToIndex(nextChapter);
+      });
+    }
+  }
+
+  void _openServerSettings() {
+    ServerSettingsDialog.show(
+      context,
+      onSaved: () {
+        setState(() {});
+      },
+    );
+  }
+
+  void _goHome() {
+    if (_currentIndex == null) return;
+    setState(() {
+      _currentIndex = null;
+    });
+    if (_pageController.hasClients) {
+      _programmaticTargetPage = 0;
+      _pageController
+          .animateToPage(
+            0,
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOut,
+          )
+          .whenComplete(() {
+        if (mounted) _programmaticTargetPage = null;
+      });
+    }
+  }
+
+  void _selectChapter(int index) {
+    final targetPage = index + 1;
+    if (_currentIndex != index) {
+      setState(() {
+        _currentIndex = index;
+        _loadedChapters.add(index);
+      });
+    }
+    if (_pageController.hasClients) {
+      final currentPage = _pageController.page?.round() ?? 0;
+      if (currentPage != targetPage) {
+        _programmaticTargetPage = targetPage;
+        if ((currentPage - targetPage).abs() <= 1) {
+          _pageController
+              .animateToPage(
+                targetPage,
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOut,
+              )
+              .whenComplete(() {
+            if (mounted) _programmaticTargetPage = null;
+          });
+        } else {
+          _pageController.jumpToPage(targetPage);
+          _programmaticTargetPage = null;
+        }
+      }
+    }
+    _scrollNavToIndex(index);
+  }
+
   Widget _buildDefaultHomeScreen() {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -135,13 +234,41 @@ class _HomeScreenState extends State<HomeScreen> {
         );
         final logoSize = minSide * 0.8;
 
-        return Center(
-          child: Image.asset(
-            'assets/images/app_logo.png',
-            width: logoSize,
-            height: logoSize,
-            fit: BoxFit.contain,
-          ),
+        return Stack(
+          children: [
+            Center(
+              child: Image.asset(
+                'assets/images/app_logo.png',
+                width: logoSize,
+                height: logoSize,
+                fit: BoxFit.contain,
+              ),
+            ),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 18,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.swipe_left,
+                    size: 16,
+                    color: AppTheme.primaryBlue.withValues(alpha: 0.55),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '좌우로 넘겨 제1장부터 차례로 볼 수 있습니다',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.primaryBlue.withValues(alpha: 0.65),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         );
       },
     );
@@ -230,13 +357,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: GestureDetector(
-          onTap: () {
-            if (_currentIndex != null) {
-              setState(() {
-                _currentIndex = null;
-              });
-            }
-          },
+          onTap: _goHome,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -265,21 +386,47 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _currentIndex == null ? 0 : _currentIndex! + 1,
-        children: [
-          _buildDefaultHomeScreen(),
-          ...List.generate(_chapters.length, (index) {
-            if (!_loadedChapters.contains(index)) {
-              return const SizedBox.shrink();
-            }
-            return LogoWatermarkBackground(
-              child: _chapters[index].screen,
-            );
-          }),
-        ],
+      body: PageView.builder(
+        controller: _pageController,
+        itemCount: _chapters.length + 1,
+        onPageChanged: _onPageChanged,
+        itemBuilder: (context, pageIndex) {
+          if (pageIndex == 0) {
+            return _KeepAlivePage(child: _buildDefaultHomeScreen());
+          }
+          final chapterIndex = pageIndex - 1;
+          if (!_loadedChapters.contains(chapterIndex)) {
+            return const SizedBox.shrink();
+          }
+          return _KeepAlivePage(
+            child: LogoWatermarkBackground(
+              child: _chapters[chapterIndex].screen,
+            ),
+          );
+        },
       ),
       bottomNavigationBar: _buildScrollableBottomNav(),
     );
+  }
+}
+
+class _KeepAlivePage extends StatefulWidget {
+  final Widget child;
+
+  const _KeepAlivePage({required this.child});
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

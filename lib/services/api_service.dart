@@ -7,6 +7,8 @@ import '../models/period.dart';
 import '../models/cabinet_member.dart';
 import '../models/club.dart';
 import '../models/honor.dart';
+import '../models/charter.dart';
+import '../models/encyclopedia.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -166,6 +168,69 @@ class ApiService {
       return ConventionDetail.fromJson(json);
     } else {
       throw Exception('대회 상세 정보를 불러오지 못했습니다. (${response.statusCode})');
+    }
+  }
+
+  Future<List<CharterDocSummary>> fetchCharters() async {
+    final url = Uri.parse('$_baseUrl/api/yk55/charters');
+    final response = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final List<dynamic> list = jsonDecode(utf8.decode(response.bodyBytes));
+      return list
+          .map((json) => CharterDocSummary.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } else {
+      throw Exception('헌장 및 제규정 목록을 불러오지 못했습니다. (${response.statusCode})');
+    }
+  }
+
+  Future<CharterDocDetail> fetchCharterDetail(
+    int docNo, {
+    int? versionNo,
+  }) async {
+    final query = versionNo != null ? '?version_no=$versionNo' : '';
+    final url = Uri.parse('$_baseUrl/api/yk55/charters/$docNo$query');
+    final response = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> json =
+          jsonDecode(utf8.decode(response.bodyBytes));
+      return CharterDocDetail.fromJson(json);
+    } else {
+      throw Exception('헌장/규정 상세 내용을 불러오지 못했습니다. (${response.statusCode})');
+    }
+  }
+
+  Future<List<EncyclopediaDocSummary>> fetchEncyclopediaDocs() async {
+    final url = Uri.parse('$_baseUrl/api/yk55/encyclopedia');
+    final response = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final List<dynamic> list = jsonDecode(utf8.decode(response.bodyBytes));
+      return list
+          .map((json) =>
+              EncyclopediaDocSummary.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } else {
+      throw Exception('라이온스 백과 목록을 불러오지 못했습니다. (${response.statusCode})');
+    }
+  }
+
+  Future<EncyclopediaDocDetail> fetchEncyclopediaDetail(
+    int docNo, {
+    int? versionNo,
+  }) async {
+    final query = versionNo != null ? '?version_no=$versionNo' : '';
+    final url = Uri.parse('$_baseUrl/api/yk55/encyclopedia/$docNo$query');
+    final response = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> json =
+          jsonDecode(utf8.decode(response.bodyBytes));
+      return EncyclopediaDocDetail.fromJson(json);
+    } else {
+      throw Exception('라이온스 백과 상세 내용을 불러오지 못했습니다. (${response.statusCode})');
     }
   }
 }
