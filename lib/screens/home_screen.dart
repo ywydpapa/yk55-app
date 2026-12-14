@@ -9,6 +9,7 @@ import 'clubs_list_screen.dart';
 import 'honors_screen.dart';
 import 'encyclopedia_screen.dart';
 import 'regulations_screen.dart';
+import 'news_list_screen.dart';
 import 'server_settings_dialog.dart';
 
 class _ChapterNavItem {
@@ -80,6 +81,11 @@ class _HomeScreenState extends State<HomeScreen> {
       label: '제8장 355-A 지구 클럽현황',
       icon: Icons.location_city,
       screen: ClubsListScreen(),
+    ),
+    _ChapterNavItem(
+      label: '제9장 최신뉴스',
+      icon: Icons.newspaper,
+      screen: NewsListScreen(),
     ),
   ];
 

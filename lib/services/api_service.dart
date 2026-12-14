@@ -9,6 +9,7 @@ import '../models/club.dart';
 import '../models/honor.dart';
 import '../models/charter.dart';
 import '../models/encyclopedia.dart';
+import '../models/news.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -131,6 +132,19 @@ class ApiService {
     }
   }
 
+  Future<ClubDetailBundle> fetchClubDetail(int clubNo) async {
+    final url = Uri.parse('$_baseUrl/api/yk55/clubs/$clubNo');
+    final response = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> json =
+          jsonDecode(utf8.decode(response.bodyBytes));
+      return ClubDetailBundle.fromJson(json);
+    } else {
+      throw Exception('클럽 상세 정보를 불러오지 못했습니다. (${response.statusCode})');
+    }
+  }
+
   Future<HonorDonorResponse> fetchHonorDonors(String donorType) async {
     final url = Uri.parse('$_baseUrl/api/yk55/honors/$donorType');
     final response = await http.get(url).timeout(const Duration(seconds: 10));
@@ -231,6 +245,44 @@ class ApiService {
       return EncyclopediaDocDetail.fromJson(json);
     } else {
       throw Exception('라이온스 백과 상세 내용을 불러오지 못했습니다. (${response.statusCode})');
+    }
+  }
+
+  Future<List<NewsItem>> fetchNews({String? category, String? query}) async {
+    final params = <String, String>{};
+    if (category != null &&
+        category.trim().isNotEmpty &&
+        category.trim() != '전체') {
+      params['category'] = category.trim();
+    }
+    if (query != null && query.trim().isNotEmpty) {
+      params['q'] = query.trim();
+    }
+    final uri = Uri.parse('$_baseUrl/api/yk55/news').replace(
+      queryParameters: params.isEmpty ? null : params,
+    );
+    final response = await http.get(uri).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final List<dynamic> list = jsonDecode(utf8.decode(response.bodyBytes));
+      return list
+          .map((json) => NewsItem.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } else {
+      throw Exception('최신뉴스 목록을 불러오지 못했습니다. (${response.statusCode})');
+    }
+  }
+
+  Future<NewsItem> fetchNewsDetail(int newsNo) async {
+    final url = Uri.parse('$_baseUrl/api/yk55/news/$newsNo');
+    final response = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> json =
+          jsonDecode(utf8.decode(response.bodyBytes));
+      return NewsItem.fromJson(json);
+    } else {
+      throw Exception('최신뉴스 상세 내용을 불러오지 못했습니다. (${response.statusCode})');
     }
   }
 }
