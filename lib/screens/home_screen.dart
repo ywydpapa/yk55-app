@@ -10,7 +10,6 @@ import 'honors_screen.dart';
 import 'encyclopedia_screen.dart';
 import 'regulations_screen.dart';
 import 'news_list_screen.dart';
-import 'server_settings_dialog.dart';
 
 class _ChapterNavItem {
   final String label;
@@ -170,15 +169,6 @@ class _HomeScreenState extends State<HomeScreen> {
         if (mounted) _scrollNavToIndex(nextChapter);
       });
     }
-  }
-
-  void _openServerSettings() {
-    ServerSettingsDialog.show(
-      context,
-      onSaved: () {
-        setState(() {});
-      },
-    );
   }
 
   void _goHome() {
@@ -384,13 +374,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.dns),
-            tooltip: '서버 설정 (${ApiService().baseUrl})',
-            onPressed: _openServerSettings,
-          ),
-        ],
       ),
       body: PageView.builder(
         controller: _pageController,

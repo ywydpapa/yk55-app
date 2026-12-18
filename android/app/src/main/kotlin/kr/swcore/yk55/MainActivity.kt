@@ -1,4 +1,4 @@
-package kr.swcore.yk55_app
+package kr.swcore.yk55
 
 import io.flutter.embedding.android.FlutterActivity
 
